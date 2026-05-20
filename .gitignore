@@ -1,0 +1,48 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+.venv
+
+# Flask
+instance/
+.webassets-cache
+
+# PyCharm
+.idea/
+
+# VS Code
+.vscode/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# Data directories
+datasets/
+models/
+exports/
+yolov9/
+static/videos/*.mp4
+static/videos/*.avi
+static/videos/*.mov
+static/results/*.mp4
+static/results/*.json
+
+# Keep the directories but not the content
+!datasets/.gitkeep
+!models/.gitkeep
+!exports/.gitkeep
+!static/videos/.gitkeep
+!static/results/.gitkeep
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

@@ -1,0 +1,39 @@
+# Core dependencies for Flask web application
+flask==3.0.0
+werkzeug==3.0.1
+
+# PyTorch with CUDA 12.1 support (compatible with RTX 4060)
+# For CPU-only (M1 Mac), PyTorch will auto-detect and install CPU version
+--extra-index-url https://download.pytorch.org/whl/cu121
+torch==2.1.2+cu121
+torchvision==0.16.2+cu121
+
+# YOLOv9 core dependencies
+numpy==1.24.3
+opencv-python==4.8.1.78
+pillow==10.1.0
+pyyaml==6.0.1
+requests==2.31.0
+scipy==1.11.4
+tqdm==4.66.1
+matplotlib==3.8.2
+seaborn==0.13.0
+
+# Model export dependencies
+onnx==1.15.0
+onnxruntime==1.16.3
+onnxsim==0.4.33
+
+# Additional utilities
+pandas==2.1.4
+pycocotools==2.0.7
+tensorboard==2.15.1
+
+# For GPU monitoring
+py3nvml==0.2.7
+psutil==5.9.6
+
+# YOLOv9 specific requirements
+# These ensure compatibility with the YOLOv9 codebase
+ultralytics==8.0.232  # For some utility functions
+thop==0.1.1-2209072238  # For FLOPs calculation

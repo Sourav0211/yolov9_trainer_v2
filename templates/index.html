@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YOLOv9 · Vision Platform</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="app-shell">
+
+        <!-- ================== SIDEBAR ================== -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="brand">
+                    <div class="brand-mark">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="3" width="7" height="7" rx="1"/>
+                            <rect x="14" y="3" width="7" height="7" rx="1"/>
+                            <rect x="3" y="14" width="7" height="7" rx="1"/>
+                            <rect x="14" y="14" width="7" height="7" rx="1"/>
+                        </svg>
+                    </div>
+                    <div class="brand-text">
+                        <span class="brand-name">YOLOv9</span>
+                        <span class="brand-sub">Vision Platform</span>
+                    </div>
+                </div>
+                <button class="sidebar-toggle" id="sidebarToggle" type="button" aria-label="Toggle sidebar">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                </button>
+            </div>
+
+            <!-- Nav items reuse your existing tab system: .tab-button + data-tab matching .tab-content ids -->
+            <nav class="sidebar-nav">
+                <div class="nav-section-label">Workspace</div>
+
+                <button type="button" class="nav-item tab-button active" data-tab="trainingTab">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+                    <span>Training</span>
+                </button>
+
+                <button type="button" class="nav-item tab-button" data-tab="inferenceTab">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+                    <span>Inference</span>
+                </button>
+
+                <button type="button" class="nav-item tab-button" data-tab="imageTestTab">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                    <span>Image Test</span>
+                </button>
+
+                <button type="button" class="nav-item tab-button" data-tab="liveInferenceTab">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"/></svg>
+                    <span>Live Inference</span>
+                </button>
+
+                <div class="nav-section-label">System</div>
+                <div class="nav-item nav-item-static">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="2" x2="9" y2="4"/><line x1="15" y1="2" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="22"/><line x1="15" y1="20" x2="15" y2="22"/><line x1="20" y1="9" x2="22" y2="9"/><line x1="20" y1="15" x2="22" y2="15"/><line x1="2" y1="9" x2="4" y2="9"/><line x1="2" y1="15" x2="4" y2="15"/></svg>
+                    <span>GPU</span>
+                    <span class="nav-pill">live</span>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="user-card">
+                    <div class="user-avatar">VP</div>
+                    <div class="user-meta">
+                        <span class="user-name">Vision Platform</span>
+                        <span class="user-role">Operator</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ================== MAIN ================== -->
+        <main class="main">
+            <!-- Topbar -->
+            <header class="topbar">
+                <div class="topbar-left">
+                    <h1 class="page-title" id="pageTitle">Training</h1>
+                    <span class="page-breadcrumb" id="pageBreadcrumb">YOLOv9 · Model Training</span>
+                </div>
+                <div class="topbar-right">
+                    <!-- main.js writes innerHTML into #gpuStatus and toggles .active -->
+                    <div class="gpu-status" id="gpuStatus">Checking GPU…</div>
+                </div>
+            </header>
+
+            <!-- ============= TRAINING TAB ============= -->
+            <div id="trainingTab" class="tab-content active">
+                <div class="view-grid">
+
+                    <!-- Dataset upload card -->
+                    <article class="card">
+                        <header class="card-header">
+                            <div>
+                                <h2 class="card-title">Dataset</h2>
+                                <p class="card-sub">Upload and prepare training data</p>
+                            </div>
+                            <span class="card-badge">.zip</span>
+                        </header>
+
+                        <div class="card-body">
+                            <div class="dropzone" onclick="document.getElementById('datasetFile').click()">
+                                <input type="file" id="datasetFile" accept=".zip" onchange="handleDatasetUpload()">
+                                <div class="dropzone-icon">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                </div>
+                                <div class="dropzone-text"><strong>Click to upload</strong> dataset (.zip)</div>
+                                <div class="dropzone-hint">YOLO format · nested or flat — auto-detected</div>
+                            </div>
+
+                            <div class="callout callout-info">
+                                <svg class="callout-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                                <div>
+                                    Expected: <code>train/images, train/labels, val/images, val/labels</code> — nested paths like <code>dataset/train/images</code> are flattened automatically.
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <label class="field-label" for="datasetName">Dataset name</label>
+                                <input type="text" class="input" id="datasetName" placeholder="my_dataset" value="my_dataset">
+                            </div>
+
+                            <!-- IDs match what main.js writes textContent into -->
+                            <div id="datasetInfo" class="info-block" style="display: none;">
+                                <h4 class="info-block-title">Dataset summary</h4>
+                                <dl class="info-grid">
+                                    <div><dt>Classes</dt><dd><span id="numClasses">–</span></dd></div>
+                                    <div><dt>Train images</dt><dd><span id="trainImages">–</span></dd></div>
+                                    <div><dt>Val images</dt><dd><span id="valImages">–</span></dd></div>
+                                    <div><dt>Test images</dt><dd><span id="testImages">–</span></dd></div>
+                                </dl>
+                                <p class="info-block-foot"><strong>Class names:</strong> <span id="classNames">–</span></p>
+                            </div>
+                        </div>
+
+                        <footer class="card-foot">
+                            <h3 class="sub-section-title">Available datasets</h3>
+                            <!-- loadDatasets() appends <li class="model-item"> with <h4> and <small> here -->
+                            <ul id="datasetsList" class="models-list"></ul>
+                        </footer>
+                    </article>
+
+                    <!-- Training config card -->
+                    <article class="card">
+                        <header class="card-header">
+                            <div>
+                                <h2 class="card-title">Training Configuration</h2>
+                                <p class="card-sub">Hyperparameters and runtime settings</p>
+                            </div>
+                        </header>
+
+                        <div class="card-body">
+                            <div class="form-row">
+                                <label class="field-label" for="modelName">Model name</label>
+                                <input type="text" class="input" id="modelName" placeholder="experiment_1" value="experiment_1">
+                            </div>
+
+                            <div class="form-row">
+                                <label class="field-label" for="datasetPath">Dataset</label>
+                                <select class="input" id="datasetPath"><option value="">Select dataset</option></select>
+                            </div>
+
+                            <div class="form-section-divider">Hyperparameters</div>
+
+                            <div class="form-grid-2">
+                                <div class="form-row">
+                                    <label class="field-label" for="epochs">Epochs</label>
+                                    <input type="number" class="input" id="epochs" value="100" min="1">
+                                    <span class="field-hint">Complete passes through training set</span>
+                                </div>
+                                <div class="form-row">
+                                    <label class="field-label" for="batchSize">Batch size</label>
+                                    <input type="number" class="input" id="batchSize" value="16" min="1">
+                                    <span class="field-hint">Images processed per step</span>
+                                </div>
+                                <div class="form-row">
+                                    <label class="field-label" for="imgSize">Image size</label>
+                                    <input type="number" class="input" id="imgSize" value="640" step="32">
+                                    <span class="field-hint">Multiple of 32 (px)</span>
+                                </div>
+                                <div class="form-row">
+                                    <label class="field-label" for="patience">Patience</label>
+                                    <input type="number" class="input" id="patience" value="50" min="1">
+                                    <span class="field-hint">Early-stop epochs</span>
+                                </div>
+                            </div>
+
+                            <div class="form-section-divider">Export thresholds</div>
+                            <div class="callout callout-muted">
+                                These apply to model export and validation only — not during training itself.
+                            </div>
+
+                            <div class="form-grid-2">
+                                <div class="form-row">
+                                    <label class="field-label" for="confThres">Confidence</label>
+                                    <input type="number" class="input" id="confThres" value="0.001" step="0.001" min="0" max="1">
+                                    <span class="field-hint">Minimum detection score</span>
+                                </div>
+                                <div class="form-row">
+                                    <label class="field-label" for="iouThres">IoU</label>
+                                    <input type="number" class="input" id="iouThres" value="0.7" step="0.05" min="0" max="1">
+                                    <span class="field-hint">NMS overlap tolerance</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <footer class="card-foot card-foot-action">
+                            <button class="btn btn-primary btn-block" id="trainBtn" type="button" onclick="startTraining()">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                                Start training
+                            </button>
+                        </footer>
+                    </article>
+
+                    <!-- Progress card -->
+                    <article class="card card-wide">
+                        <header class="card-header">
+                            <div>
+                                <h2 class="card-title">Training Progress</h2>
+                                <p class="card-sub">Live epoch and stream logs</p>
+                            </div>
+                        </header>
+                        <div class="card-body">
+                            <!--
+                                #progressContainer toggled by training.js.
+                                #progressFill has both width style AND textContent set
+                                (e.g. "Epoch 12/100 (12.0%)"), so the label sits inside the bar.
+                            -->
+                            <div id="progressContainer" class="progress-wrap" style="display: none;">
+                                <div class="progress-track">
+                                    <div class="progress-bar" id="progressFill">0%</div>
+                                </div>
+                                <div class="progress-actions">
+                                    <button class="btn btn-danger btn-sm" id="stopBtn" type="button" onclick="stopTraining()">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="1"/></svg>
+                                        Stop training
+                                    </button>
+                                </div>
+                                <div class="console" id="logsContainer">Waiting for training to start...</div>
+                            </div>
+
+                            <div id="progressEmpty" class="empty-state">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                                <p>No active run. Configure parameters and start training to see live progress here.</p>
+                            </div>
+                        </div>
+                    </article>
+
+                    <!-- Trained models card -->
+                    <article class="card card-wide">
+                        <header class="card-header">
+                            <div>
+                                <h2 class="card-title">Trained Models</h2>
+                                <p class="card-sub">Completed training artifacts</p>
+                            </div>
+                        </header>
+                        <div class="card-body">
+                            <!-- loadModels() appends <li class="model-item"> with .model-actions buttons here -->
+                            <ul id="modelsList" class="models-list"></ul>
+                        </div>
+                    </article>
+
+                </div>
+            </div>
+
+            <!-- ============= INFERENCE TAB ============= -->
+            <div id="inferenceTab" class="tab-content">
+                <div class="view-grid">
+
+                    <!-- Video upload card -->
+                    <article class="card">
+                        <header class="card-header">
+                            <div>
+                                <h2 class="card-title">Video Source</h2>
+                                <p class="card-sub">Upload new or pick existing</p>
+                            </div>
+                        </header>
+
+                        <div class="card-body">
+                            <div class="form-row">
+                                <label class="field-label" for="existingVideoSelect">Existing video</label>
+                                <select class="input" id="existingVideoSelect" onchange="selectExistingVideo()">
+                                    <option value="">— Select from uploaded videos —</option>
+                                </select>
+                            </div>
+
+                            <div class="divider-or"><span>or</span></div>
+
+                            <div class="dropzone" onclick="document.getElementById('videoFile').click()">
+                                <input type="file" id="videoFile" accept="video/*" onchange="handleVideoUpload()">
+                                <div class="dropzone-icon">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+                                </div>
+                                <div class="dropzone-text"><strong>Click to upload</strong> a video</div>
+                                <div class="dropzone-hint">MP4 · AVI · MOV · MKV · WebM</div>
+                            </div>
+
+                            <!-- inference.js writes the full innerHTML here (header + key/value list) -->
+                            <div id="videoInfo" class="video-info" style="display: none;"></div>
+                        </div>
+                    </article>
+
+                    <!-- Inference config card -->
+                    <article class="card">
+                        <header class="card-header">
+                            <div>
+                                <h2 class="card-title">Inference</h2>
+                                <p class="card-sub">Run detection on selected video</p>
+                            </div>
+                        </header>
+
+                        <div class="card-body">
+                            <div class="form-row">
+                                <label class="field-label" for="inferenceModelPath">Trained model</label>
+                                <select class="input" id="inferenceModelPath"><option value="">Select model</option></select>
+                                <span class="field-hint">Choose a trained model to run inference</span>
+                            </div>
+
+                            <div class="form-row">
+                                <label class="field-label" for="inferenceConfThres">Confidence threshold</label>
+                                <input type="number" class="input" id="inferenceConfThres" value="0.25" step="0.05" min="0" max="1">
+                                <span class="field-hint">Lower → more detections (incl. false positives). Higher → stricter.</span>
+                            </div>
+
+                            <div class="callout callout-info">
+                                <svg class="callout-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                                <div><strong>Tip:</strong> 0.25 is a balanced default. Tune lower for recall-critical work, higher to suppress noisy detections.</div>
+                            </div>
+                        </div>
+
+                        <footer class="card-foot card-foot-action">
+                            <button class="btn btn-primary btn-block" id="runInferenceBtn" type="button" onclick="runInference()" disabled>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/></svg>
+                                Run inference
+                            </button>
+                        </footer>
+                    </article>
+
+                    <!-- Inference output card -->
+                    <article class="card card-wide">
+                        <header class="card-header">
+                            <div>
+                                <h2 class="card-title">Detection Output</h2>
+                                <p class="card-sub">Annotated video and per-class breakdown</p>
+                            </div>
+                        </header>
+                        <div class="card-body">
+                            <div id="inferenceProgress" style="display: none;">
+                                <div id="inferenceStatus" class="callout callout-info">⏳ Running inference…</div>
+                            </div>
+                            <!-- inference.js sets innerHTML here with the .detection-results block -->
+                            <div id="inferenceResults"></div>
+                        </div>
+                    </article>
+
+                    <!-- Previous results card -->
+                    <article class="card card-wide">
+                        <header class="card-header">
+                            <div>
+                                <h2 class="card-title">Previous Results</h2>
+                                <p class="card-sub">Inference history</p>
+                            </div>
+                        </header>
+                        <div class="card-body">
+                            <!-- loadResults() appends <li class="result-item"> nodes here -->
+                            <ul id="resultsList" class="results-list"></ul>
+                        </div>
+                    </article>
+
+                </div>
+            </div>
+
+            <!-- ============= IMAGE TEST TAB ============= -->
+            <!--
+                Two modes: SINGLE (one image) and BATCH (multiple images).
+                The mode toggle is a CSS-only segmented control — image-test.js reads
+                document.querySelector('input[name="imageTestMode"]:checked').value
+                to know which mode to submit.
+
+                Endpoints used by image-test.js (rename in ONE place if your backend differs):
+                  - POST /api/test-image          (multipart: image, model_path, conf_threshold)
+                  - POST /api/test-images-batch   (multipart: images[], model_path, conf_threshold)
+            -->
+            <div id="imageTestTab" class="tab-content">
+                <div class="view-grid">
+
+                    <!-- Image upload card -->
+                    <article class="card">
+                        <header class="card-header">
+                            <div>
+                                <h2 class="card-title">Image Source</h2>
+                                <p class="card-sub">Single image or batch upload</p>
+                            </div>
+                        </header>
+
+                        <div class="card-body">
+                            <!--
+                                Segmented control for mode selection.
+                                Brief: "segmented control" = a row of buttons that act like radio buttons —
+                                exactly one option highlighted. We use real <input type="radio"> hidden under
+                                the labels so the browser handles selection state for free.
+                            -->
+                            <div class="form-row">
+                                <label class="field-label">Mode</label>
+                                <div class="segmented">
+                                    <input type="radio" name="imageTestMode" id="modeSingle" value="single" checked>
+                                    <label for="modeSingle">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                                        Single image
+                                    </label>
+                                    <input type="radio" name="imageTestMode" id="modeBatch" value="batch">
+                                    <label for="modeBatch">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+                                        Batch
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Single upload dropzone -->
+                            <div class="mode-pane mode-pane-single">
+                                <div class="dropzone" onclick="document.getElementById('imageFile').click()">
+                                    <input type="file" id="imageFile" accept="image/*" onchange="handleImageSelect()">
+                                    <div class="dropzone-icon">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                                    </div>
+                                    <div class="dropzone-text"><strong>Click to upload</strong> an image</div>
+                                    <div class="dropzone-hint">JPG · PNG · BMP · WebP</div>
+                                </div>
+
+                                <!-- Preview shown after selecting a file (before running inference) -->
+                                <div id="imagePreviewWrap" class="image-preview-wrap" style="display: none;">
+                                    <h4 class="info-block-title">Selected</h4>
+                                    <img id="imagePreview" class="image-preview" alt="Selected image">
+                                    <p class="image-preview-meta" id="imagePreviewMeta"></p>
+                                </div>
+                            </div>
+
+                            <!-- Batch upload dropzone -->
+                            <div class="mode-pane mode-pane-batch" hidden>
+                                <div class="dropzone" onclick="document.getElementById('imageBatchFiles').click()">
+                                    <input type="file" id="imageBatchFiles" accept="image/*" multiple onchange="handleBatchSelect()">
+                                    <div class="dropzone-icon">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+                                    </div>
+                                    <div class="dropzone-text"><strong>Click to upload</strong> multiple images</div>
+                                    <div class="dropzone-hint">Hold Ctrl / ⌘ to select many · JPG · PNG · BMP · WebP</div>
+                                </div>
+
+                                <!-- Thumbnail strip of selected batch -->
+                                <div id="batchPreviewWrap" class="batch-preview-wrap" style="display: none;">
+                                    <div class="batch-preview-head">
+                                        <h4 class="info-block-title">Selected batch</h4>
+                                        <span class="batch-count" id="batchCount">0 images</span>
+                                    </div>
+                                    <div id="batchPreviewGrid" class="batch-preview-grid"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </article>
+
+                    <!-- Inference config card (reuses the same model select + confidence pattern) -->
+                    <article class="card">
+                        <header class="card-header">
+                            <div>
+                                <h2 class="card-title">Detection</h2>
+                                <p class="card-sub">Run model on selected images</p>
+                            </div>
+                        </header>
+
+                        <div class="card-body">
+                            <div class="form-row">
+                                <label class="field-label" for="imageTestModelPath">Trained model</label>
+                                <!--
+                                    main.js's findModelSelectElements() auto-finds elements with id
+                                    matching ['inferenceModelPath','modelPath','testModelPath','modelSelect']
+                                    OR a label containing "trained model" / "select model". Using
+                                    id="testModelPath" so it's picked up automatically.
+                                -->
+                                <select class="input" id="testModelPath"><option value="">Select model</option></select>
+                                <span class="field-hint">Same trained models as the Inference tab</span>
+                            </div>
+
+                            <div class="form-row">
+                                <label class="field-label" for="imageTestConfThres">Confidence threshold</label>
+                                <input type="number" class="input" id="imageTestConfThres" value="0.25" step="0.05" min="0" max="1">
+                                <span class="field-hint">Lower → more detections (incl. false positives). Higher → stricter.</span>
+                            </div>
+
+                            <div class="callout callout-info">
+                                <svg class="callout-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                                <div><strong>Single</strong> shows the annotated image and detections inline. <strong>Batch</strong> shows a grid of results with per-image counts.</div>
+                            </div>
+                        </div>
+
+                        <footer class="card-foot card-foot-action">
+                            <button class="btn btn-primary btn-block" id="runImageTestBtn" type="button" onclick="runImageTest()" disabled>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/></svg>
+                                Run detection
+                            </button>
+                        </footer>
+                    </article>
+
+                    <!-- Output card -->
+                    <article class="card card-wide">
+                        <header class="card-header">
+                            <div>
+                                <h2 class="card-title">Detection Output</h2>
+                                <p class="card-sub">Annotated images and per-class breakdown</p>
+                            </div>
+                        </header>
+                        <div class="card-body">
+                            <div id="imageTestProgress" style="display: none;">
+                                <div id="imageTestStatus" class="callout callout-info">⏳ Running detection…</div>
+                            </div>
+                            <!-- image-test.js writes innerHTML here -->
+                            <div id="imageTestResults"></div>
+
+                            <div id="imageTestEmpty" class="empty-state">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                                <p>No detection run yet. Upload an image (or batch) and pick a model to begin.</p>
+                            </div>
+                        </div>
+                    </article>
+
+                </div>
+            </div>
+
+            <!-- ============= LIVE INFERENCE (WEBCAM) ============= -->
+            <div id="liveInferenceTab" class="tab-content">
+                <div class="view-grid">
+                    <article class="card">
+                        <header class="card-header">
+                            <div>
+                                <h2 class="card-title">Camera Preview</h2>
+                                <p class="card-sub">Local webcam only — frames are analyzed on your server</p>
+                            </div>
+                        </header>
+                        <div class="card-body">
+                            <div class="live-camera-wrap">
+                                <video id="liveVideo" class="live-webcam-video" muted autoplay playsinline aria-label="Webcam preview"></video>
+                                <span class="live-camera-badge">preview</span>
+                            </div>
+                            <div class="callout callout-muted" style="margin-top:14px;">
+                                Allow camera permission when prompted. Switching tabs stops the camera to free the device.
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="card">
+                        <header class="card-header">
+                            <div>
+                                <h2 class="card-title">Live Detection</h2>
+                                <p class="card-sub">Model · confidence · start/stop</p>
+                            </div>
+                        </header>
+                        <div class="card-body">
+                            <div class="form-row">
+                                <label class="field-label" for="liveInferenceModelPath">Trained model</label>
+                                <select class="input" id="liveInferenceModelPath"><option value="">Select model</option></select>
+                                <span class="field-hint">Same checkpoints as inference and image test.</span>
+                            </div>
+
+                            <div class="form-row">
+                                <label class="field-label" for="liveInferenceConfThres">Confidence threshold</label>
+                                <input type="number" class="input" id="liveInferenceConfThres" value="0.25" step="0.05" min="0" max="1">
+                            </div>
+
+                            <div id="liveInferenceStatus" class="callout callout-info" aria-live="polite">
+                                Press start to capture from the webcam. Each frame runs through the detector on the server (rate-limited).
+                            </div>
+                            <p class="live-stats-hint" id="liveLastStats"></p>
+                        </div>
+                        <footer class="card-foot card-foot-split">
+                            <button class="btn btn-primary" id="liveStartBtn" type="button" onclick="startLiveInference()">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/></svg>
+                                Start camera
+                            </button>
+                            <button class="btn btn-ghost" id="liveStopBtn" type="button" onclick="stopLiveInference()">
+                                Stop
+                            </button>
+                        </footer>
+                    </article>
+
+                    <article class="card card-wide">
+                        <header class="card-header">
+                            <div>
+                                <h2 class="card-title">Annotated Output</h2>
+                                <p class="card-sub">Latest labeled frame returned from inference</p>
+                            </div>
+                        </header>
+                        <div class="card-body">
+                            <img id="liveAnnotatedPreview" class="live-annotated-preview" alt="" style="display:none;" width="960" height="540">
+                            <div id="liveAnnotatedEmpty" class="empty-state">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/></svg>
+                                <p>No frames yet — start the camera to stream detections.</p>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="modelMetricsBackdrop" class="metrics-backdrop" hidden>
+        <div class="metrics-modal" role="dialog" aria-modal="true" aria-labelledby="modelMetricsTitle">
+            <div class="metrics-modal-header">
+                <h3 id="modelMetricsTitle">Model metrics</h3>
+                <button type="button" class="metrics-modal-close" id="modelMetricsClose" aria-label="Close">&times;</button>
+            </div>
+            <div id="modelMetricsBody" class="metrics-modal-body"></div>
+        </div>
+    </div>
+
+    <!-- Sidebar collapse + page-title sync. Does NOT touch the tab logic — setupTabs() handles that. -->
+    <script>
+        document.getElementById('sidebarToggle')?.addEventListener('click', () => {
+            document.querySelector('.app-shell').classList.toggle('collapsed');
+        });
+
+        document.addEventListener('click', (e) => {
+            const navBtn = e.target.closest('.tab-button[data-tab]');
+            if (!navBtn) return;
+            const tab = navBtn.dataset.tab;
+            const title = document.getElementById('pageTitle');
+            const crumb = document.getElementById('pageBreadcrumb');
+            if (tab === 'trainingTab') {
+                title.textContent = 'Training';
+                crumb.textContent = 'YOLOv9 · Model Training';
+            } else if (tab === 'inferenceTab') {
+                title.textContent = 'Inference';
+                crumb.textContent = 'YOLOv9 · Video Inference';
+            } else if (tab === 'imageTestTab') {
+                title.textContent = 'Image Test';
+                crumb.textContent = 'YOLOv9 · Image Inference';
+            } else if (tab === 'liveInferenceTab') {
+                title.textContent = 'Live Inference';
+                crumb.textContent = 'YOLOv9 · Webcam Inference';
+            }
+        });
+    </script>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/training.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/inference.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/image-test.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/live-inference.js') }}"></script>
+</body>
+</html>
