@@ -1138,6 +1138,20 @@ details.imagetest-meta .imagetest-classes-lines {
     font-size: 11px;
 }
 
+.train-batch-check {
+    margin-top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.batch-result-caption {
+    padding: 8px 10px;
+    font-size: 11px;
+    color: var(--text-mute);
+    font-family: var(--font-mono);
+}
+
 /* Batch results grid */
 .batch-results {
     display: flex;

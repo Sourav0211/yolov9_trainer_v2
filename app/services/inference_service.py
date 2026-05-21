@@ -21,6 +21,10 @@ from datetime import datetime
 import json
 import onnxruntime as ort
 
+from app.services.tiling_service import load_train_img_size, load_train_tiling_config
+from tiling import TilingConfig
+from tiling.inference import tile_and_predict
+
 
 def _torch_load_pt_checkpoint(fpath, *, map_location):
     """
@@ -126,13 +130,13 @@ def _load_yolov9_detector(model_path, yolov9_folder):
     return device, None, model_obj, ckpt_names
 
 
-def _letterbox_batch_tensor(frame_bgr, device):
+def _letterbox_batch_tensor(frame_bgr, device, imgsz=640):
     """RGB letterbox to stride-friendly size, return (BCHW tensor, (H,W), (H,W) original)."""
     from utils.augmentations import letterbox
 
     im0_hw = frame_bgr.shape[:2]  # (H, W)
     im_rgb = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB)
-    im_lb, _, _ = letterbox(im_rgb, new_shape=(640, 640), auto=True)
+    im_lb, _, _ = letterbox(im_rgb, new_shape=(imgsz, imgsz), auto=True)
     h, w = im_lb.shape[:2]
     img_chw = np.ascontiguousarray(im_lb.transpose((2, 0, 1)))
     img_t = torch.from_numpy(img_chw).to(device).float() / 255.0
@@ -168,92 +172,160 @@ def _forward_raw_predictions(session, model, img_t, device):
     return _coerce_prediction_for_nms(raw_out)
 
 
-def _detect_on_bgr_frame(frame_bgr, device, session, model, conf_threshold, class_names=None):
-    """
-    Run one detection pass on a BGR OpenCV frame. Mutates a copy for drawing.
-    Uses YOLOv9 letterbox + utils.general.non_max_suppression + scale_boxes.
-    Returns: (annotated_bgr_numpy, stats_dict)
-    """
+def _raw_detections_from_tensor(
+    pred_in,
+    img1_hw,
+    tile_hw,
+    device,
+    conf_threshold,
+):
+    """Run NMS and scale boxes to tile/native pixel coords. Returns list of detection dicts."""
     from utils.general import non_max_suppression, scale_boxes
 
-    frame_draw = frame_bgr.copy()
-    img_t, img1_hw, im0_hw = _letterbox_batch_tensor(frame_bgr, device)
-    pred_in = _forward_raw_predictions(session, model, img_t, device)
-
     pred = non_max_suppression(pred_in, conf_threshold, 0.45, classes=None, agnostic=False, max_det=300)
-
-    total_detections = 0
-    class_counts = {}
     detections = []
-    # Match utils/plots.Annotator line width (not H+W/900 — that broke labels when paired with fontScale=0.55)
-    lw = max(round(sum(frame_draw.shape) / 2 * 0.003), 2)
-    box_color = (0, 220, 255)
-    txt_color = (255, 255, 255)
-    # Same ratio as YOLOv9 Annotator.box_label (cv2): fontScale=lw/3, thickness=max(lw-1,1)
-    font_scale = lw / 3
-    tf = max(lw - 1, 1)
-
     for det in pred:
         if len(det):
             det = det.clone()
-            det[:, :4] = scale_boxes(img1_hw, det[:, :4], im0_hw).round()
+            det[:, :4] = scale_boxes(img1_hw, det[:, :4], tile_hw).round()
             for *xyxy, conf, cls in det:
-                total_detections += 1
-                class_id = int(cls)
-                class_counts[class_id] = class_counts.get(class_id, 0) + 1
-                x1, y1, x2, y2 = map(int, xyxy)
-                detections.append(
-                    {
-                        "class_id": class_id,
-                        "confidence": float(conf),
-                        "xyxy": [x1, y1, x2, y2],
-                    }
-                )
-                p1, p2 = (x1, y1), (x2, y2)
-                cv2.rectangle(
-                    frame_draw, p1, p2, box_color, thickness=lw, lineType=cv2.LINE_AA
-                )
-                if class_names is not None and 0 <= class_id < len(class_names):
-                    name = class_names[class_id]
-                else:
-                    name = str(class_id)
-                label = f"{name} {float(conf):.2f}"
-                (tw, th), _ = cv2.getTextSize(
-                    label, cv2.FONT_HERSHEY_SIMPLEX, font_scale, tf
-                )
-                outside = p1[1] - th >= 3
-                label_p2 = (
-                    p1[0] + tw,
-                    p1[1] - th - 3 if outside else p1[1] + th + 3,
-                )
-                cv2.rectangle(
-                    frame_draw,
-                    p1,
-                    label_p2,
-                    box_color,
-                    -1,
-                    cv2.LINE_AA,
-                )
-                text_org = (
-                    p1[0],
-                    p1[1] - 2 if outside else p1[1] + th + 2,
-                )
-                cv2.putText(
-                    frame_draw,
-                    label,
-                    text_org,
-                    cv2.FONT_HERSHEY_SIMPLEX,
-                    font_scale,
-                    txt_color,
-                    tf,
-                    cv2.LINE_AA,
-                )
+                x1, y1, x2, y2 = map(float, xyxy)
+                detections.append({
+                    "class_id": int(cls),
+                    "confidence": float(conf),
+                    "xyxy": [x1, y1, x2, y2],
+                })
+    return detections
 
-    stats = {
+
+def _predict_tiles_batch(tiles_bgr, device, session, model, conf_threshold, imgsz):
+    """Batch forward on equal-sized tile images; returns per-tile detection lists."""
+    from utils.augmentations import letterbox
+    from utils.general import non_max_suppression, scale_boxes
+
+    if not tiles_bgr:
+        return []
+
+    tensors = []
+    meta = []
+    for tile in tiles_bgr:
+        im_rgb = cv2.cvtColor(tile, cv2.COLOR_BGR2RGB)
+        im_lb, _, _ = letterbox(im_rgb, new_shape=(imgsz, imgsz), auto=True)
+        h, w = im_lb.shape[:2]
+        img_chw = np.ascontiguousarray(im_lb.transpose((2, 0, 1)))
+        img_t = torch.from_numpy(img_chw).to(device).float() / 255.0
+        tensors.append(img_t)
+        meta.append(((h, w), tile.shape[:2]))
+
+    batch = torch.stack(tensors, dim=0)
+    pred_in = _forward_raw_predictions(session, model, batch, device)
+    pred = non_max_suppression(pred_in, conf_threshold, 0.45, classes=None, agnostic=False, max_det=300)
+
+    results = []
+    for i, (img1_hw, tile_hw) in enumerate(meta):
+        det = pred[i] if i < len(pred) else pred[0]
+        tile_dets = []
+        if len(det):
+            det = det.clone()
+            det[:, :4] = scale_boxes(img1_hw, det[:, :4], tile_hw).round()
+            for *xyxy, conf, cls in det:
+                x1, y1, x2, y2 = map(float, xyxy)
+                tile_dets.append({
+                    "class_id": int(cls),
+                    "confidence": float(conf),
+                    "xyxy": [x1, y1, x2, y2],
+                })
+        results.append(tile_dets)
+    return results
+
+
+def _draw_detections_on_frame(frame_draw, detections, class_names=None):
+    total_detections = len(detections)
+    class_counts = {}
+    for det in detections:
+        class_id = det["class_id"]
+        class_counts[class_id] = class_counts.get(class_id, 0) + 1
+
+    lw = max(round(sum(frame_draw.shape) / 2 * 0.003), 2)
+    box_color = (0, 220, 255)
+    txt_color = (255, 255, 255)
+    font_scale = lw / 3
+    tf = max(lw - 1, 1)
+
+    for det in detections:
+        x1, y1, x2, y2 = map(int, det["xyxy"])
+        conf = det["confidence"]
+        class_id = det["class_id"]
+        p1, p2 = (x1, y1), (x2, y2)
+        cv2.rectangle(frame_draw, p1, p2, box_color, thickness=lw, lineType=cv2.LINE_AA)
+        if class_names is not None and 0 <= class_id < len(class_names):
+            name = class_names[class_id]
+        else:
+            name = str(class_id)
+        label = f"{name} {float(conf):.2f}"
+        (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, font_scale, tf)
+        outside = p1[1] - th >= 3
+        label_p2 = (p1[0] + tw, p1[1] - th - 3 if outside else p1[1] + th + 3)
+        cv2.rectangle(frame_draw, p1, label_p2, box_color, -1, cv2.LINE_AA)
+        text_org = (p1[0], p1[1] - 2 if outside else p1[1] + th + 2)
+        cv2.putText(
+            frame_draw,
+            label,
+            text_org,
+            cv2.FONT_HERSHEY_SIMPLEX,
+            font_scale,
+            txt_color,
+            tf,
+            cv2.LINE_AA,
+        )
+
+    return {
         "total_detections": total_detections,
         "class_counts": class_counts,
         "detections": detections,
     }
+
+
+def _detect_on_bgr_frame(
+    frame_bgr,
+    device,
+    session,
+    model,
+    conf_threshold,
+    class_names=None,
+    *,
+    imgsz=640,
+    tiling_config=None,
+):
+    """
+    Run one detection pass on a BGR OpenCV frame. Mutates a copy for drawing.
+    Uses YOLOv9 letterbox + utils.general.non_max_suppression + scale_boxes.
+    When tiling_config is set, tiles the image and merges with class-aware NMS.
+    Returns: (annotated_bgr_numpy, stats_dict)
+    """
+    frame_draw = frame_bgr.copy()
+    config = tiling_config or TilingConfig()
+
+    def predict_fn(tiles):
+        return _predict_tiles_batch(tiles, device, session, model, conf_threshold, imgsz)
+
+    if tiling_config is not None:
+        merged, _windows = tile_and_predict(
+            frame_bgr,
+            predict_fn,
+            config=config,
+            conf_threshold=conf_threshold,
+        )
+        stats = _draw_detections_on_frame(frame_draw, merged, class_names=class_names)
+        stats["tiling"] = {"enabled": True, "tile_count": len(_windows)}
+        return frame_draw, stats
+
+    img_t, img1_hw, im0_hw = _letterbox_batch_tensor(frame_bgr, device, imgsz=imgsz)
+    pred_in = _forward_raw_predictions(session, model, img_t, device)
+    detections = _raw_detections_from_tensor(
+        pred_in, img1_hw, im0_hw, device, conf_threshold
+    )
+    stats = _draw_detections_on_frame(frame_draw, detections, class_names=class_names)
     return frame_draw, stats
 
 
@@ -291,6 +363,8 @@ def run_inference_image(
         device, session, pytorch_model, class_names = _load_yolov9_detector(
             model_path, yolov9_folder
         )
+        tiling_config = load_train_tiling_config(model_path)
+        imgsz = load_train_img_size(model_path)
         annotated, stats = _detect_on_bgr_frame(
             frame,
             device,
@@ -298,6 +372,8 @@ def run_inference_image(
             pytorch_model,
             conf_threshold,
             class_names=class_names,
+            imgsz=imgsz,
+            tiling_config=tiling_config,
         )
 
         ok, buf = cv2.imencode(".jpg", annotated, [cv2.IMWRITE_JPEG_QUALITY, 88])
@@ -358,7 +434,9 @@ def run_inference(video_path, model_path, conf_threshold, videos_folder, results
         total_detections = 0
         class_counts = {}
         frame_count = 0
-        
+        tiling_config = load_train_tiling_config(model_path)
+        imgsz = load_train_img_size(model_path)
+
         # Process each frame
         while True:
             ret, frame = cap.read()
@@ -374,6 +452,8 @@ def run_inference(video_path, model_path, conf_threshold, videos_folder, results
                 model,
                 conf_threshold,
                 class_names=class_names,
+                imgsz=imgsz,
+                tiling_config=tiling_config,
             )
             total_detections += fstats["total_detections"]
             for cid, cnt in (fstats.get("class_counts") or {}).items():

@@ -30,12 +30,20 @@ def create_app():
         Path(app.config[folder_key]).mkdir(parents=True, exist_ok=True)
     
     # Register blueprints (routes)
-    from app.routes import dataset_routes, training_routes, model_routes, inference_routes, main_routes
+    from app.routes import (
+        dataset_routes,
+        training_routes,
+        model_routes,
+        inference_routes,
+        main_routes,
+        tiling_routes,
+    )
     
     app.register_blueprint(main_routes.bp)
     app.register_blueprint(dataset_routes.bp)
     app.register_blueprint(training_routes.bp)
     app.register_blueprint(model_routes.bp)
     app.register_blueprint(inference_routes.bp)
+    app.register_blueprint(tiling_routes.bp)
     
     return app

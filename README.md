@@ -19,7 +19,7 @@ A comprehensive web-based platform for training YOLOv9 object detection models a
 ## 📁 Project Structure
 
 ```
-yolov9-trainer-refactored/
+yolov9-trainer-v2/
 ├── app/
 │   ├── __init__.py              # Flask app factory
 │   ├── routes/                  # API endpoints (blueprints)
@@ -49,23 +49,63 @@ yolov9-trainer-refactored/
 ├── datasets/                    # Uploaded datasets
 ├── models/                      # Trained models
 ├── exports/                     # Exported models
-├── yolov9/                      # YOLOv9 repository (auto-cloned)
+├── yolov9/                      # WongKinYiu/yolov9 clone (gitignored; see "YOLOv9 backend")
 ├── run.py                       # Application entry point
 └── requirements.txt             # Python dependencies
 ```
+
+## YOLOv9 backend (required for training & inference)
+
+This app does **not** bundle YOLOv9 in git. It runs training, validation, and inference by shelling into a local clone of the upstream repository.
+
+| Item | Value |
+|------|--------|
+| **Repository** | [WongKinYiu/yolov9](https://github.com/WongKinYiu/yolov9) |
+| **Clone URL** | `https://github.com/WongKinYiu/yolov9.git` |
+| **Local path** | `./yolov9/` (listed in `.gitignore`) |
+| **License** | [GPL-3.0](https://github.com/WongKinYiu/yolov9/blob/main/LICENSE.md) — comply with GPL if you distribute or modify combined work |
+
+**Not used:** [WongKinYiu/YOLO](https://github.com/WongKinYiu/YOLO) (MIT). That repo is documented in `docs/PROJECT_PROMPT.md` for a separate future app; weights and checkpoints from this trainer are **not** interchangeable with the MIT repo.
+
+### How it is installed
+
+1. **Automatic (default):** On the first training run, if `./yolov9/` is missing, the app runs `git clone https://github.com/WongKinYiu/yolov9.git` into `./yolov9/` (see `app/services/training_service.py`).
+2. **Manual (recommended for reproducibility):** Clone and optionally pin a commit before training:
+
+```bash
+git clone https://github.com/WongKinYiu/yolov9.git yolov9
+cd yolov9
+# Optional: pin a known-good revision (example from a local install)
+git checkout 5b1ea9a8b3f0ffe4fe0e203ec6232d788bb3fcff
+```
+
+Download pretrained weights into the clone if you use them (e.g. place `gelan-c.pt` under `yolov9/` per upstream instructions).
+
+### Training defaults wired in this app
+
+Training invokes `yolov9/train.py` with working directory `./yolov9/`:
+
+| Setting | Default |
+|---------|---------|
+| Model config | `models/detect/gelan-c.yaml` |
+| Hyperparameters | `data/hyps/hyp.scratch-high.yaml` |
+| Pretrained weights (UI default) | `gelan-c.pt` (must exist under `yolov9/`) |
+| Output runs | `models/<experiment_name>/` (project root, not inside `yolov9/`) |
+
+Validation uses `yolov9/val.py` via `app/yolov9_val_worker.py`. Image and video inference load the PyTorch checkpoint through modules under `yolov9/` (`utils`, `models`, etc.).
 
 ## 🛠️ Setup
 
 ### Prerequisites
 - Python 3.8 or higher
 - CUDA-capable GPU (optional, but recommended for faster training/inference)
-- Git
+- Git (required to clone `WongKinYiu/yolov9` on first train, or for manual setup above)
 
 ### Installation
 
 1. **Clone or navigate to the project directory**:
 ```bash
-cd yolov9-trainer-refactored
+cd yolov9-trainer-v2
 ```
 
 2. **Create a virtual environment** (recommended):
@@ -212,7 +252,8 @@ app.config['MAX_CONTENT_LENGTH'] = 2 * 1024 * 1024 * 1024
 
 ## 📝 License
 
-This project uses YOLOv9 which is licensed under GPL-3.0. Make sure to comply with the license terms.
+- **This Flask app:** See repository license (if present at root).
+- **YOLOv9 backend:** [WongKinYiu/yolov9](https://github.com/WongKinYiu/yolov9) is **GPL-3.0**. Training/inference in this project depends on that clone; ensure your use and distribution comply with GPL-3.0.
 
 ## 🤝 Contributing
 
